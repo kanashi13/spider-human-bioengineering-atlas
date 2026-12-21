@@ -16,8 +16,10 @@ implementation recipe.
 
 ## Current Status
 
-v0.1 skeleton: reproducible package, baseline modules, tests, Snakemake pipeline,
-and offline metadata fallback.
+v0.1 reproducible in-silico skeleton. The pipeline downloads real reviewed
+and unreviewed spidroin records from UniProt, then computes table and plot
+outputs. If network access is unavailable, the pipeline must not substitute
+fabricated sequence values; use a local FASTA at `data/raw/spidroins.fasta`.
 
 ## Repository Structure
 

@@ -4,7 +4,7 @@ message: "If you use this software, please cite it."
 type: software
 version: 0.1.0
 license: MIT
-repository-code: "https://github.com/placeholder/spider-human-bioengineering-atlas"
+repository-code: "https://github.com/kanashi13/spider-human-bioengineering-atlas"
 authors:
   - family-names: "Placeholder"
     given-names: "Author"

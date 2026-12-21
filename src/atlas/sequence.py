@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from Bio.SeqRecord import SeqRecord
 
+from .codon import back_translate
+
 
 def gc_content(seq: str) -> float:
     """Return the fraction of G or C bases in a nucleotide sequence."""
@@ -54,10 +56,13 @@ class SequenceStats:
 def stats(record: SeqRecord) -> SequenceStats:
     """Compute summary statistics for a sequence record."""
     seq = str(record.seq)
+    # A UniProt FASTA contains amino-acid residues, not a nucleotide string.
+    # For a transparent nucleotide proxy, back-translate naive codons.
+    nucleotide_proxy = back_translate(seq)
     return SequenceStats(
-        accession=record.id,
+        accession=record.id.split("|")[1] if "|" in record.id else record.id,
         length=len(seq),
-        gc_fraction=gc_content(seq),
+        gc_fraction=gc_content(nucleotide_proxy),
         alanine_fraction=amino_acid_fraction(seq, "A"),
         glycine_fraction=amino_acid_fraction(seq, "G"),
         repeat_score=repeat_score(seq),

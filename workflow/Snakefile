@@ -4,6 +4,7 @@ configfile: "config/config.yaml"
 
 rule all:
     input:
+        "data/raw/spidroins.fasta",
         "results/tables/sequence_stats.tsv",
         "results/tables/feasibility_scores.tsv",
         "results/figures/cai_vs_repeat.png",
@@ -19,6 +20,8 @@ rule download_spidroins:
         """
 
 rule sequence_stats:
+    input:
+        "data/raw/spidroins.fasta",
     output:
         "results/tables/sequence_stats.tsv",
     run:
@@ -54,23 +57,39 @@ rule sequence_stats:
 rule feasibility_scores:
     input:
         stats="results/tables/sequence_stats.tsv",
+        fasta="data/raw/spidroins.fasta",
     output:
         "results/tables/feasibility_scores.tsv",
     run:
         from pathlib import Path
         import pandas as pd
         from atlas.scoring import FeasibilityScore, composite_score
+        from atlas.io import read_fasta
+        from atlas.codon import back_translate, codon_adaptation_index
+        from atlas.secretion import n_terminal_hydrophobic_fraction
+        from atlas.immunogenicity import motif_risk_score
+        from atlas.sequence import repeat_score
 
         weights = config["scoring"]["weights"]
         frame = pd.read_csv(input.stats, sep="\t")
         rows = []
-        for record in frame.to_dict("records"):
-            cai = float(record["gc"])
-            repeat = float(record["repeat"])
-            secretion = 0.0
+        records = {
+            (record.id.split("|")[1] if "|" in record.id else record.id): record
+            for record in read_fasta(input.fasta)
+        }
+        for row in frame.to_dict("records"):
+            accession = str(row["accession"])
+            record = records.get(accession)
+            protein = str(record.seq) if record is not None else ""
+            cai = codon_adaptation_index(back_translate(protein)) if protein else 0.0
+            repeat = repeat_score(protein) if protein else 0.0
+            secretion = n_terminal_hydrophobic_fraction(protein)
             aggregation = repeat
-            immunogenicity = 0.0
-            domains = 0.0
+            immunogenicity = motif_risk_score(protein) if protein else 0.0
+            domains = 1.0 if protein and (
+                "spidroin" in str(record.description).lower()
+                or "silk" in str(record.description).lower()
+            ) else 0.0
             components = {
                 "codon_adaptation": cai,
                 "repeat_stability": repeat,
@@ -82,7 +101,7 @@ rule feasibility_scores:
             composite = composite_score(components, weights)
             rows.append(
                 FeasibilityScore(
-                    accession=str(record["accession"]),
+                    accession=accession,
                     codon_adaptation=cai,
                     repeat_stability=repeat,
                     secretion_signal=secretion,
@@ -108,7 +127,8 @@ rule plot_scores:
         import pandas as pd
 
         frame = pd.read_csv(input[0], sep="\t")
-        fig, axis = plt.subplots(figsize=(8, 5))
+        frame = frame.sort_values("composite", ascending=False).head(200)
+        fig, axis = plt.subplots(figsize=(12, 7))
         axis.scatter(frame["codon_adaptation"], frame["repeat_stability"])
         for _, record in frame.iterrows():
             axis.annotate(record["accession"], (record["codon_adaptation"], record["repeat_stability"]))

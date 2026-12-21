@@ -18,3 +18,8 @@ def test_stats_length() -> None:
     result = stats(record)
     assert result.length == 20
     assert result.alanine_fraction > 0.9
+
+
+def test_stats_normalizes_uniprot_accession() -> None:
+    record = SeqRecord(Seq("M" + "A" * 19), id="sp|P19837|SPD1_TRICX")
+    assert stats(record).accession == "P19837"
