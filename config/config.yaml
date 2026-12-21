@@ -1,0 +1,24 @@
+project:
+  name: "Spider-Human Bioengineering Feasibility Atlas"
+  version: "0.1.0"
+
+databases:
+  uniprot_spidroin_query: "reviewed:false AND (protein_name:spidroin OR protein_name:fibroin OR protein_name:silk)"
+  uniprot_format: "fasta"
+
+codon:
+  human_table: 1
+  reference: "kazusa_human"
+
+scoring:
+  weights:
+    codon_adaptation: 0.20
+    repeat_stability: 0.20
+    secretion_signal: 0.15
+    aggregation_risk: 0.15
+    immunogenicity: 0.15
+    domain_completeness: 0.15
+  thresholds:
+    low: 0.40
+    medium: 0.65
+    high: 0.80

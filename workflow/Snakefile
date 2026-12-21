@@ -1,0 +1,119 @@
+import yaml
+
+configfile: "config/config.yaml"
+
+rule all:
+    input:
+        "results/tables/sequence_stats.tsv",
+        "results/tables/feasibility_scores.tsv",
+        "results/figures/cai_vs_repeat.png",
+
+rule download_spidroins:
+    output:
+        "data/raw/spidroins.fasta",
+    shell:
+        """
+        python -m atlas.cli download \
+          "https://rest.uniprot.org/uniprotkb/stream?query=protein_name%3Aspidroin&format=fasta" \
+          {output}
+        """
+
+rule sequence_stats:
+    output:
+        "results/tables/sequence_stats.tsv",
+    run:
+        from pathlib import Path
+        import pandas as pd
+        from atlas.io import read_fasta
+        from atlas.sequence import stats
+
+        fasta = Path("data/raw/spidroins.fasta")
+        if fasta.exists():
+            rows = [stats(record).__dict__ for record in read_fasta(fasta)]
+            frame = pd.DataFrame(rows)
+            frame = frame.rename(columns={
+                "gc_fraction": "gc",
+                "alanine_fraction": "ala",
+                "glycine_fraction": "gly",
+                "repeat_score": "repeat",
+            })
+            frame = frame[["accession", "length", "gc", "ala", "gly", "repeat"]]
+        else:
+            frame = pd.read_csv("config/samples.tsv", sep="\t")
+            frame = pd.DataFrame({
+                "accession": frame["accession"],
+                "length": frame["length_aa"],
+                "gc": 0.0,
+                "ala": 0.0,
+                "gly": 0.0,
+                "repeat": 0.0,
+            })
+        Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(output[0], sep="\t", index=False)
+
+rule feasibility_scores:
+    input:
+        stats="results/tables/sequence_stats.tsv",
+    output:
+        "results/tables/feasibility_scores.tsv",
+    run:
+        from pathlib import Path
+        import pandas as pd
+        from atlas.scoring import FeasibilityScore, composite_score
+
+        weights = config["scoring"]["weights"]
+        frame = pd.read_csv(input.stats, sep="\t")
+        rows = []
+        for record in frame.to_dict("records"):
+            cai = float(record["gc"])
+            repeat = float(record["repeat"])
+            secretion = 0.0
+            aggregation = repeat
+            immunogenicity = 0.0
+            domains = 0.0
+            components = {
+                "codon_adaptation": cai,
+                "repeat_stability": repeat,
+                "secretion_signal": secretion,
+                "aggregation_risk": aggregation,
+                "immunogenicity": immunogenicity,
+                "domain_completeness": domains,
+            }
+            composite = composite_score(components, weights)
+            rows.append(
+                FeasibilityScore(
+                    accession=str(record["accession"]),
+                    codon_adaptation=cai,
+                    repeat_stability=repeat,
+                    secretion_signal=secretion,
+                    aggregation_risk=aggregation,
+                    immunogenicity=immunogenicity,
+                    domain_completeness=domains,
+                    composite=composite,
+                )
+            )
+        out = pd.DataFrame([row.__dict__ for row in rows])
+        Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
+        out.to_csv(output[0], sep="\t", index=False)
+
+rule plot_scores:
+    input:
+        "results/tables/feasibility_scores.tsv",
+    output:
+        "results/figures/cai_vs_repeat.png",
+    run:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import pandas as pd
+
+        frame = pd.read_csv(input[0], sep="\t")
+        fig, axis = plt.subplots(figsize=(8, 5))
+        axis.scatter(frame["codon_adaptation"], frame["repeat_stability"])
+        for _, record in frame.iterrows():
+            axis.annotate(record["accession"], (record["codon_adaptation"], record["repeat_stability"]))
+        axis.set_xlabel("Codon adaptation")
+        axis.set_ylabel("Repeat stability")
+        axis.set_title("In-silico component comparison")
+        fig.tight_layout()
+        fig.savefig(output[0], dpi=200)

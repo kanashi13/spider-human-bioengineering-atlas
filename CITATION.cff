@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "Spider-Human Bioengineering Feasibility Atlas"
+message: "If you use this software, please cite it."
+type: software
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/placeholder/spider-human-bioengineering-atlas"
+authors:
+  - family-names: "Placeholder"
+    given-names: "Author"
+    orcid: "https://orcid.org/0000-0000-0000-0000"
+keywords:
+  - bioinformatics
+  - spidroin
+  - spider-silk
+  - synthetic-biology
+  - feasibility
+  - human-expression

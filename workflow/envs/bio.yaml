@@ -1,0 +1,9 @@
+name: atlas-bio
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - biopython
+  - blast
+  - hmmer

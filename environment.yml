@@ -1,0 +1,21 @@
+name: atlas
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - biopython
+  - blast
+  - hmmer
+  - snakemake-minimal
+  - pandas
+  - numpy
+  - scipy
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - pyyaml
+  - tqdm
+  - requests
+  - pytest
+  - ruff
