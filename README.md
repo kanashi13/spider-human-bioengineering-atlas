@@ -26,16 +26,7 @@ fabricated sequence values; use a local FASTA at `data/raw/spidroins.fasta`.
 See `docs/architecture.md` for pipeline stages and the repository scaffold for
 source, configuration, workflow, tests, and documentation.
 
-## Quickstart
 
-```bash
-git clone <url>
-cd spider-human-bioengineering-atlas
-pip install -e . -r requirements.txt
-make lint
-make test
-snakemake -s workflow/Snakefile --cores 2
-```
 
 ## Data Provenance
 
